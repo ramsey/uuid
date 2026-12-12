@@ -22,11 +22,11 @@ use Ramsey\Uuid\Uuid;
 use function bin2hex;
 use function dechex;
 use function hexdec;
+use function ord;
 use function sprintf;
 use function str_pad;
 use function strlen;
 use function substr;
-use function unpack;
 
 use const STR_PAD_LEFT;
 
@@ -173,10 +173,7 @@ final class Fields implements FieldsInterface
             return null;
         }
 
-        /** @var int[] $parts */
-        $parts = unpack('n*', $this->bytes);
-
-        return $parts[4] >> 12;
+        return ord($this->bytes[6]) >> 4;
     }
 
     private function isCorrectVariant(): bool
