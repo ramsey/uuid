@@ -17,14 +17,8 @@ namespace Ramsey\Uuid\Rfc4122;
 use Ramsey\Uuid\Exception\InvalidBytesException;
 use Ramsey\Uuid\Uuid;
 
-use function decbin;
-use function str_pad;
-use function str_starts_with;
+use function ord;
 use function strlen;
-use function substr;
-use function unpack;
-
-use const STR_PAD_LEFT;
 
 /**
  * Provides common functionality for handling the variant, as defined by RFC 9562 (formerly RFC 4122)
@@ -72,19 +66,14 @@ trait VariantTrait
             return Uuid::RESERVED_NCS;
         }
 
-        /** @var int[] $parts */
-        $parts = unpack('n*', $this->getBytes());
+        // The three most-significant bits of byte 8 (clock_seq_hi_and_reserved) determine the variant.
+        $msb = ord($this->getBytes()[8]) & 0xe0;
 
-        // $parts[5] is a 16-bit, unsigned integer containing the variant bits of the UUID. We convert this integer into
-        // a string containing a binary representation, padded to 16 characters. We analyze the first three characters
-        // (three most-significant bits) to determine the variant.
-        $msb = substr(str_pad(decbin($parts[5]), 16, '0', STR_PAD_LEFT), 0, 3);
-
-        if ($msb === '111') {
+        if ($msb === 0xe0) {
             return Uuid::RESERVED_FUTURE;
-        } elseif ($msb === '110') {
+        } elseif ($msb === 0xc0) {
             return Uuid::RESERVED_MICROSOFT;
-        } elseif (str_starts_with($msb, '10')) {
+        } elseif (($msb & 0xc0) === 0x80) {
             return Uuid::RFC_4122;
         }
 
