@@ -202,7 +202,7 @@ final class LazyUuidFromString implements UuidInterface
 
     public function getUrn(): string
     {
-        return ($this->unwrapped ?? $this->unwrap())->getUrn();
+        return 'urn:uuid:' . $this->uuid;
     }
 
     public function getVariant(): ?int
@@ -245,7 +245,7 @@ final class LazyUuidFromString implements UuidInterface
 
     public function getHex(): Hexadecimal
     {
-        return ($this->unwrapped ?? $this->unwrap())->getHex();
+        return new Hexadecimal(str_replace('-', '', $this->uuid));
     }
 
     public function getInteger(): IntegerObject
