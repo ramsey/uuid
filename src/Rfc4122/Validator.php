@@ -57,9 +57,11 @@ final class Validator implements ValidatorInterface
             return false;
         }
 
-        // Remove one "urn:" prefix, one "uuid:" prefix, and one pair of braces around the UUID, if present.
-        /** @phpstan-ignore possiblyImpure.functionCall */
-        $uuid = preg_replace(self::WRAPPER_PATTERN, '$1$2', $uuid) ?? $uuid;
+        // A valid UUID with a prefix or braces is always longer than 36 characters.
+        if (strlen($uuid) > 36) {
+            /** @phpstan-ignore possiblyImpure.functionCall */
+            $uuid = preg_replace(self::WRAPPER_PATTERN, '$1$2', $uuid) ?? $uuid;
+        }
 
         $uuid = strtolower($uuid);
 

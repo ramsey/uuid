@@ -112,6 +112,8 @@ class GenericValidatorTest extends TestCase
     public function provideRefusedWrappers(): array
     {
         return [
+            'braces around 32 hex digits' => ['{ff6f8cb0c57d11e19b210800200c9a66}'],
+            '36 characters including prefix' => ['urn:ff6f8cb0c57d11e19b210800200c9a66'],
             'repeated prefix' => ['urn:uuid:urn:uuid:ff6f8cb0-c57d-11e1-9b21-0800200c9a66'],
             'prefixes in reverse order' => ['uuid:urn:ff6f8cb0-c57d-11e1-9b21-0800200c9a66'],
             'prefix after the UUID' => ['ff6f8cb0-c57d-11e1-9b21-0800200c9a66uuid:'],
