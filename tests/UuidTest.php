@@ -1262,6 +1262,15 @@ class UuidTest extends TestCase
         );
     }
 
+    public function testFromBytesPreservesNonRfcBitsAndLeadingZeros(): void
+    {
+        $bytes = "\x00\x01\x02\x03\x04\x05\xff\x07\xe8\x09\x0a\x0b\x0c\x0d\x0e\x0f";
+        $uuid = Uuid::fromBytes($bytes);
+
+        $this->assertSame('00010203-0405-ff07-e809-0a0b0c0d0e0f', $uuid->toString());
+        $this->assertSame($bytes, $uuid->getBytes());
+    }
+
     public function testFromBytes(): void
     {
         $uuid = Uuid::fromString('ff6f8cb0-c57d-11e1-9b21-0800200c9a66');

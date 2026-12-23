@@ -457,18 +457,19 @@ class Uuid implements UuidInterface
         if (!self::$factoryReplaced && strlen($bytes) === 16) {
             $base16Uuid = bin2hex($bytes);
 
-            // Note: we are calling `fromString` internally because we don't know if the given `$bytes` is a valid UUID
-            return self::fromString(
-                substr($base16Uuid, 0, 8)
-                    . '-'
-                    . substr($base16Uuid, 8, 4)
-                    . '-'
-                    . substr($base16Uuid, 12, 4)
-                    . '-'
-                    . substr($base16Uuid, 16, 4)
-                    . '-'
-                    . substr($base16Uuid, 20, 12),
-            );
+            // Formatting 16 bytes with bin2hex() and fixed separators guarantees a canonical UUID.
+            $uuid = substr($base16Uuid, 0, 8)
+                . '-'
+                . substr($base16Uuid, 8, 4)
+                . '-'
+                . substr($base16Uuid, 12, 4)
+                . '-'
+                . substr($base16Uuid, 16, 4)
+                . '-'
+                . substr($base16Uuid, 20, 12);
+
+            /** @phpstan-ignore possiblyImpure.new */
+            return new LazyUuidFromString($uuid);
         }
 
         /** @phpstan-ignore possiblyImpure.methodCall */
