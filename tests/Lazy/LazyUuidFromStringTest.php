@@ -8,6 +8,9 @@ use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Exception\UnsupportedOperationException;
 use Ramsey\Uuid\Lazy\LazyUuidFromString;
 use Ramsey\Uuid\Test\TestCase;
+use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
+use Ramsey\Uuid\Validator\ValidatorInterface;
 
 use function bin2hex;
 use function serialize;
@@ -19,6 +22,30 @@ use function unserialize;
 class LazyUuidFromStringTest extends TestCase
 {
     private const UUID = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+
+    public function testUnwrapUsesTheCurrentValidator(): void
+    {
+        $uuid = new LazyUuidFromString(self::UUID);
+        $original = Uuid::getFactory();
+        $validator = $this->createMock(ValidatorInterface::class);
+        $validator->expects($this->once())->method('validate')->with(self::UUID)->willReturn(false);
+        $factory = new UuidFactory();
+        $factory->setValidator($validator);
+
+        try {
+            Uuid::setFactory($factory);
+            $this->expectException(InvalidUuidStringException::class);
+            $uuid->getFields();
+        } finally {
+            Uuid::setFactory($original);
+        }
+    }
+
+    public function testUnwrapPreservesBytes(): void
+    {
+        $uuid = new LazyUuidFromString(self::UUID);
+        $this->assertSame($uuid->getBytes(), $uuid->getFields()->getBytes());
+    }
 
     public function testUnserializeRestoresUuid(): void
     {
