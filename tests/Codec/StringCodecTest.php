@@ -73,6 +73,16 @@ class StringCodecTest extends TestCase
         $this->assertSame($this->uuidString, $result);
     }
 
+    public function testEncodePreservesPaddingForShortCustomFields(): void
+    {
+        $fields = $this->createMock(FieldsInterface::class);
+        $fields->method('getBytes')->willReturn("\xab\xcd");
+        $this->uuid->method('getFields')->willReturn($fields);
+
+        $codec = new StringCodec($this->builder);
+        $this->assertSame('0000abcd-0000-0000-0000-000000000000', $codec->encode($this->uuid));
+    }
+
     public function testEncodeBinaryReturnsBinaryString(): void
     {
         $expected = hex2bin('123456781234abcdabef1234abcd4321');
