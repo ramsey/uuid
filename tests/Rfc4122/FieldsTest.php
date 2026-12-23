@@ -16,6 +16,15 @@ use function unserialize;
 
 class FieldsTest extends TestCase
 {
+    public function testVersion7TimestampUsesOnlyTheFirstSixBytes(): void
+    {
+        $fields = new Fields((string) hex2bin('0001020304057fff8000000000000000'));
+        $this->assertSame('000000102030405', $fields->getTimestamp()->toString());
+
+        $fields = new Fields((string) hex2bin('ffffffffffff70008000000000000000'));
+        $this->assertSame('000ffffffffffff', $fields->getTimestamp()->toString());
+    }
+
     public function testConstructorThrowsExceptionIfNotSixteenByteString(): void
     {
         $this->expectException(InvalidArgumentException::class);
