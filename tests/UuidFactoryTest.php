@@ -42,6 +42,38 @@ use function substr;
 
 class UuidFactoryTest extends TestCase
 {
+    public function testNameBasedUuidsAcceptCanonicalAndWrappedNamespaces(): void
+    {
+        $factory = new UuidFactory();
+        $namespace = $factory->fromString(Uuid::NAMESPACE_URL);
+
+        foreach ([Uuid::NAMESPACE_URL, 'urn:uuid:' . Uuid::NAMESPACE_URL] as $string) {
+            $this->assertSame(
+                $factory->uuid3($namespace, 'name')->getBytes(),
+                $factory->uuid3($string, 'name')->getBytes(),
+            );
+            $this->assertSame(
+                $factory->uuid5($namespace, 'name')->getBytes(),
+                $factory->uuid5($string, 'name')->getBytes(),
+            );
+        }
+    }
+
+    public function testNameBasedUuidRespectsOverriddenNamespaceParsing(): void
+    {
+        $factory = new class extends UuidFactory {
+            public function fromString(string $uuid): UuidInterface
+            {
+                return parent::fromString(Uuid::NAMESPACE_DNS);
+            }
+        };
+
+        $this->assertSame(
+            Uuid::uuid5(Uuid::NAMESPACE_DNS, 'name')->getBytes(),
+            $factory->uuid5(Uuid::NAMESPACE_URL, 'name')->getBytes(),
+        );
+    }
+
     public function testParsesUuidCorrectly(): void
     {
         $factory = new UuidFactory();
