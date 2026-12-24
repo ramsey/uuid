@@ -13,7 +13,10 @@ use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Rfc4122\Fields;
 use Ramsey\Uuid\Rfc4122\FieldsInterface;
 use Ramsey\Uuid\Test\TestCase;
+use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\UuidInterface;
+use Ramsey\Uuid\Validator\ValidatorInterface;
 
 use function hex2bin;
 use function implode;
@@ -86,6 +89,30 @@ class StringCodecTest extends TestCase
         $codec = new StringCodec($this->builder);
         $result = $codec->encodeBinary($this->uuid);
         $this->assertSame($expected, $result);
+    }
+
+    public function testDecodeValidatesCompactAndCanonicalInputWithCustomValidator(): void
+    {
+        $original = Uuid::getFactory();
+        $validator = $this->createMock(ValidatorInterface::class);
+        $validator->expects($this->exactly(2))->method('validate')->with($this->uuidString)->willReturn(false);
+        $factory = new UuidFactory();
+        $factory->setValidator($validator);
+        $codec = new StringCodec($this->builder);
+
+        try {
+            Uuid::setFactory($factory);
+            foreach ([$this->uuidString, '1234567812344bcdabef1234abcd4321'] as $input) {
+                try {
+                    $codec->decode($input);
+                    $this->fail('Expected the custom validator to reject the UUID');
+                } catch (InvalidUuidStringException $exception) {
+                    $this->assertSame('Invalid UUID string: ' . $input, $exception->getMessage());
+                }
+            }
+        } finally {
+            Uuid::setFactory($original);
+        }
     }
 
     public function testDecodeUsesBuilderOnFields(): void

@@ -19,12 +19,14 @@ use Ramsey\Uuid\Exception\InvalidArgumentException;
 use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use Ramsey\Uuid\Validator\GenericValidator;
 
 use function bin2hex;
 use function hex2bin;
 use function implode;
 use function preg_match;
 use function sprintf;
+use function str_replace;
 use function strlen;
 use function substr;
 
@@ -110,13 +112,26 @@ class StringCodec implements CodecInterface
      */
     protected function getBytes(string $encodedUuid): string
     {
+        // Plain UUIDs need no capture groups or reconstruction with the generic validator.
+        $length = strlen($encodedUuid);
+        $validator = Uuid::getFactory()->getValidator();
+        if ($validator instanceof GenericValidator) {
+            if ($length === 32 && preg_match('/\A[0-9a-fA-F]{32}\z/', $encodedUuid) === 1) {
+                return (string) hex2bin($encodedUuid);
+            }
+
+            if ($length === 36 && preg_match('/' . $validator->getPattern() . '/', $encodedUuid) === 1) {
+                return (string) hex2bin(str_replace('-', '', $encodedUuid));
+            }
+        }
+
         if (preg_match(self::ENCODED_PATTERN, $encodedUuid, $matches) !== 1) {
             throw new InvalidUuidStringException('Invalid UUID string: ' . $encodedUuid);
         }
 
         $components = [$matches[2], $matches[4], $matches[5], $matches[6], $matches[7]];
 
-        if (!Uuid::isValid(implode('-', $components))) {
+        if (!$validator->validate(implode('-', $components))) {
             throw new InvalidUuidStringException('Invalid UUID string: ' . $encodedUuid);
         }
 
