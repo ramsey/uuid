@@ -19,6 +19,8 @@ use Ramsey\Uuid\Guid\Guid;
 use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\UuidInterface;
 
+use function json_encode;
+
 final class GuidConversionBench
 {
     private const UUID_BYTES = [
@@ -34,6 +36,11 @@ final class GuidConversionBench
         $this->uuid = $factory->fromBytes(self::UUID_BYTES[0]);
 
         assert($this->uuid instanceof Guid);
+    }
+
+    public function benchJsonEncodingOfGuid(): void
+    {
+        json_encode($this->uuid);
     }
 
     public function benchStringConversionOfGuid(): void
