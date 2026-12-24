@@ -260,6 +260,15 @@ class FieldsTest extends TestCase
         $this->assertSame($fields->getBytes(), $unserializedFields->getBytes());
     }
 
+    public function testGregorianTimestampsPreserveLeadingZerosAndExcludeVersionBits(): void
+    {
+        $v1 = new Fields((string) hex2bin('89abcdef456710238000000000000000'));
+        $v6 = new Fields((string) hex2bin('023456789abc6def8000000000000000'));
+
+        $this->assertSame('023456789abcdef', $v1->getTimestamp()->toString());
+        $this->assertSame('023456789abcdef', $v6->getTimestamp()->toString());
+    }
+
     public function testSerializingFieldsWithOldFormat(): void
     {
         $fields = new Fields("\xb3\xcd\x58\x6a\xe3\xca\x44\xf3\x98\x8c\xf4\xd6\x66\xc1\xbf\x4d");
