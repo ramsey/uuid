@@ -65,6 +65,11 @@ final class UuidFieldExtractionBench
         $this->uuid->getHex();
     }
 
+    public function benchVersion7DateTime(): void
+    {
+        Uuid::fromString('01912345-6789-7abc-8000-0123456789ab')->getDateTime();
+    }
+
     public function benchGetInteger(): void
     {
         $this->uuid->getInteger();
