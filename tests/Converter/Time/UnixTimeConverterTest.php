@@ -32,6 +32,16 @@ class UnixTimeConverterTest extends TestCase
     {
         return [
             [
+                'uuidTimestamp' => new Hexadecimal('0000000000003e9'),
+                'unixTimestamp' => '1',
+                'microseconds' => '1000',
+            ],
+            [
+                'uuidTimestamp' => new Hexadecimal('ffffffffffffffff'),
+                'unixTimestamp' => '18446744073709551',
+                'microseconds' => '615000',
+            ],
+            [
                 'uuidTimestamp' => new Hexadecimal('017F22E279B0'),
                 'unixTimestamp' => '1645557742',
                 'microseconds' => '0',

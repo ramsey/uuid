@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Ramsey\Uuid\Converter\Time;
 
 use Ramsey\Uuid\Converter\TimeConverterInterface;
+use Ramsey\Uuid\Math\BrickMathCalculator;
 use Ramsey\Uuid\Math\CalculatorInterface;
 use Ramsey\Uuid\Math\RoundingMode;
 use Ramsey\Uuid\Type\Hexadecimal;
@@ -22,8 +23,12 @@ use Ramsey\Uuid\Type\Integer as IntegerObject;
 use Ramsey\Uuid\Type\Time;
 
 use function explode;
+use function hexdec;
+use function intdiv;
 use function str_pad;
+use function strlen;
 
+use const PHP_INT_SIZE;
 use const STR_PAD_LEFT;
 
 /**
@@ -75,6 +80,18 @@ class UnixTimeConverter implements TimeConverterInterface
 
     public function convertTime(Hexadecimal $uuidTimestamp): Time
     {
+        // A UUIDv7 timestamp padded to 15 hex digits fits in a signed 64-bit integer.
+        $hex = $uuidTimestamp->toString();
+        if (PHP_INT_SIZE === 8 && strlen($hex) <= 15 && $this->calculator instanceof BrickMathCalculator) {
+            $milliseconds = (int) hexdec($hex);
+
+            /** @phpstan-ignore possiblyImpure.new */
+            return new Time(
+                intdiv($milliseconds, self::MILLISECONDS),
+                ($milliseconds % self::MILLISECONDS) * 1000,
+            );
+        }
+
         $milliseconds = $this->calculator->toInteger($uuidTimestamp);
 
         $unixTimestamp = $this->calculator->divide(
