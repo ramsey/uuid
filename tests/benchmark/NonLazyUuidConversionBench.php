@@ -24,12 +24,23 @@ final class NonLazyUuidConversionBench
     ];
 
     private UuidInterface $uuid;
+    private UuidFactory $factory;
 
     public function __construct()
     {
-        $factory = new UuidFactory();
+        $this->factory = new UuidFactory();
 
-        $this->uuid = $factory->fromBytes(self::UUID_BYTES[0]);
+        $this->uuid = $this->factory->fromBytes(self::UUID_BYTES[0]);
+    }
+
+    public function benchDecodeCompactUuid(): void
+    {
+        $this->factory->fromString('1e94423398104138962256e1f90c56ed')->toString();
+    }
+
+    public function benchDecodeCanonicalUuid(): void
+    {
+        $this->factory->fromString('1e944233-9810-4138-9622-56e1f90c56ed')->toString();
     }
 
     public function benchStringConversionOfUuid(): void
