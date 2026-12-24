@@ -19,6 +19,7 @@ use Ramsey\Uuid\UuidInterface;
 
 use function bin2hex;
 use function sprintf;
+use function strlen;
 use function substr;
 
 /**
@@ -33,7 +34,23 @@ class GuidStringCodec extends StringCodec
     public function encode(UuidInterface $uuid): string
     {
         /** @phpstan-ignore possiblyImpure.methodCall */
-        $hex = bin2hex($uuid->getFields()->getBytes());
+        $bytes = $uuid->getFields()->getBytes();
+        if (strlen($bytes) === 16) {
+            $hex = bin2hex($this->swapBytes($bytes));
+
+            return substr($hex, 0, 8)
+                . '-'
+                . substr($hex, 8, 4)
+                . '-'
+                . substr($hex, 12, 4)
+                . '-'
+                . substr($hex, 16, 4)
+                . '-'
+                . substr($hex, 20);
+        }
+
+        // Preserve the original padding for custom fields.
+        $hex = bin2hex($bytes);
 
         /** @var non-empty-string */
         return sprintf(
@@ -68,6 +85,8 @@ class GuidStringCodec extends StringCodec
 
     /**
      * Swaps bytes according to the GUID rules
+     *
+     * @pure
      */
     private function swapBytes(string $bytes): string
     {
