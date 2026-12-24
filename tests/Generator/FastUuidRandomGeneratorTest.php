@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ramsey\Uuid\Test\Generator;
 
+use Ramsey\Uuid\Exception\RandomSourceException;
 use Ramsey\Uuid\Generator\FastUuidRandomGenerator;
 use Ramsey\Uuid\Test\TestCase;
 
@@ -32,6 +33,18 @@ class FastUuidRandomGeneratorTest extends TestCase
     public function provideLengths(): array
     {
         return [[1], [8], [16], [4097], [9000], [70000]];
+    }
+
+    public function testGenerateAcceptsALengthAboveTheExtensionLimit(): void
+    {
+        $this->assertSame(16777217, strlen((new FastUuidRandomGenerator())->generate(16777217)));
+    }
+
+    public function testGenerateWrapsAFailureInRandomSourceException(): void
+    {
+        $this->expectException(RandomSourceException::class);
+
+        (new FastUuidRandomGenerator())->generate(-1); // @phpstan-ignore argument.type
     }
 
     public function testGenerateReturnsDifferentBytes(): void

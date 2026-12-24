@@ -235,7 +235,7 @@ jobs:
         with:
           php-version: "${{ matrix.php-version }}"
           extensions: bcmath, gmp, sodium, fast_uuid-iliaal/fast_uuid@0.9.0
-          coverage: "none"
+          coverage: "${{ matrix.php-version == '8.5' && 'xdebug' || 'none' }}"
           ini-values: "memory_limit=-1"
         env:
           FAST_UUID_CONFIGURE_OPTS: "--enable-fast-uuid"
@@ -255,7 +255,17 @@ jobs:
           dependency-versions: "locked"
 
       - name: "Run unit tests (PHPUnit)"
+        if: ${{ matrix.php-version != '8.5' }}
         run: "composer dev:test:unit"
+
+      # The code-coverage job loads ext-uuid, so only this job reaches the fast_uuid code.
+      - name: "Run unit tests with coverage (PHPUnit)"
+        if: ${{ matrix.php-version == '8.5' }}
+        run: "composer dev:test:coverage:ci"
+
+      - name: "Publish coverage report to Codecov"
+        if: ${{ matrix.php-version == '8.5' }}
+        uses: "codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5" # v7.1.1
 
       - name: "Run ext-fast_uuid tests without skips"
         run: "vendor/bin/phpunit --colors=always --fail-on-skipped --filter FastUuid"
