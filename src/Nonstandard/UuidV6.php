@@ -15,15 +15,21 @@ declare(strict_types=1);
 namespace Ramsey\Uuid\Nonstandard;
 
 use Ramsey\Uuid\Codec\CodecInterface;
+use Ramsey\Uuid\Codec\StringCodec;
 use Ramsey\Uuid\Converter\NumberConverterInterface;
 use Ramsey\Uuid\Converter\TimeConverterInterface;
 use Ramsey\Uuid\Exception\InvalidArgumentException;
-use Ramsey\Uuid\Lazy\LazyUuidFromString;
+use Ramsey\Uuid\Rfc4122\Fields as Rfc4122Fields;
 use Ramsey\Uuid\Rfc4122\FieldsInterface as Rfc4122FieldsInterface;
 use Ramsey\Uuid\Rfc4122\TimeTrait;
+use Ramsey\Uuid\Rfc4122\UuidBuilder as Rfc4122UuidBuilder;
 use Ramsey\Uuid\Rfc4122\UuidInterface;
 use Ramsey\Uuid\Rfc4122\UuidV1;
+use Ramsey\Uuid\Rfc4122\UuidV6 as Rfc4122UuidV6;
 use Ramsey\Uuid\Uuid as BaseUuid;
+
+use function hex2bin;
+use function substr;
 
 /**
  * Reordered time, or version 6, UUIDs include timestamp, clock sequence, and node values that are combined into a
@@ -77,16 +83,18 @@ class UuidV6 extends BaseUuid implements UuidInterface
             . '1' . substr($hex, 0, 3)
             . substr($hex, 16);
 
-        /** @var LazyUuidFromString $uuid */
-        $uuid = BaseUuid::fromBytes((string) hex2bin($hex));
-
-        return $uuid->toUuidV1();
+        return new UuidV1(
+            new Rfc4122Fields((string) hex2bin($hex)),
+            $this->numberConverter,
+            new StringCodec(new Rfc4122UuidBuilder($this->numberConverter, $this->timeConverter)),
+            $this->timeConverter,
+        );
     }
 
     /**
      * Converts a version 1 UUID into an instance of a version 6 UUID
      */
-    public static function fromUuidV1(UuidV1 $uuidV1): \Ramsey\Uuid\Rfc4122\UuidV6
+    public static function fromUuidV1(UuidV1 $uuidV1): Rfc4122UuidV6
     {
         $hex = $uuidV1->getHex()->toString();
         $hex = substr($hex, 13, 3)
@@ -95,9 +103,11 @@ class UuidV6 extends BaseUuid implements UuidInterface
             . '6' . substr($hex, 5, 3)
             . substr($hex, 16);
 
-        /** @var LazyUuidFromString $uuid */
-        $uuid = BaseUuid::fromBytes((string) hex2bin($hex));
-
-        return $uuid->toUuidV6();
+        return new Rfc4122UuidV6(
+            new Rfc4122Fields((string) hex2bin($hex)),
+            $uuidV1->numberConverter,
+            new StringCodec(new Rfc4122UuidBuilder($uuidV1->numberConverter, $uuidV1->timeConverter)),
+            $uuidV1->timeConverter,
+        );
     }
 }

@@ -7,20 +7,33 @@ namespace Ramsey\Uuid\Test\Rfc4122;
 use DateTimeImmutable;
 use Mockery;
 use Ramsey\Uuid\Codec\CodecInterface;
+use Ramsey\Uuid\Codec\OrderedTimeCodec;
 use Ramsey\Uuid\Converter\NumberConverterInterface;
 use Ramsey\Uuid\Converter\TimeConverterInterface;
 use Ramsey\Uuid\Exception\DateTimeException;
 use Ramsey\Uuid\Exception\InvalidArgumentException;
+use Ramsey\Uuid\FeatureSet;
 use Ramsey\Uuid\Lazy\LazyUuidFromString;
 use Ramsey\Uuid\Rfc4122\FieldsInterface;
+use Ramsey\Uuid\Rfc4122\UuidV1;
 use Ramsey\Uuid\Rfc4122\UuidV6;
 use Ramsey\Uuid\Test\TestCase;
 use Ramsey\Uuid\Type\Hexadecimal;
 use Ramsey\Uuid\Type\Time;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
+use Ramsey\Uuid\Validator\ValidatorInterface;
+
+use function hex2bin;
 
 class UuidV6Test extends TestCase
 {
+    protected function tearDown(): void
+    {
+        Uuid::setFactory(new UuidFactory());
+        parent::tearDown();
+    }
+
     /**
      * @dataProvider provideTestVersions
      */
@@ -228,6 +241,122 @@ class UuidV6Test extends TestCase
         $this->assertSame(
             'c232ab00-9414-11ec-b3c8-9e6bdeced846',
             $uuidv1->toString(),
+        );
+    }
+
+    /**
+     * @param callable(): UuidFactory $createFactory
+     *
+     * @dataProvider provideCustomFactories
+     */
+    public function testToUuidV1WithCustomFactory(callable $createFactory): void
+    {
+        $uuid6 = (new UuidFactory(new FeatureSet(false, false, false, true)))
+            ->fromString('1ec9414c-232a-6b00-b3c8-9e6bdeced846');
+        $this->assertInstanceOf(UuidV6::class, $uuid6);
+
+        Uuid::setFactory($createFactory());
+
+        $uuid1 = $uuid6->toUuidV1();
+
+        $this->assertSame('c232ab00-9414-11ec-b3c8-9e6bdeced846', $uuid1->toString());
+        $this->assertSame((string) hex2bin('c232ab00941411ecb3c89e6bdeced846'), $uuid1->getBytes());
+        $this->assertSame(
+            $uuid6->getDateTime()->format('U.u'),
+            $uuid1->getDateTime()->format('U.u'),
+        );
+    }
+
+    /**
+     * @param callable(): UuidFactory $createFactory
+     *
+     * @dataProvider provideCustomFactories
+     */
+    public function testFromUuidV1WithCustomFactory(callable $createFactory): void
+    {
+        $uuid1 = (new UuidFactory(new FeatureSet(false, false, false, true)))
+            ->fromString('c232ab00-9414-11ec-b3c8-9e6bdeced846');
+        $this->assertInstanceOf(UuidV1::class, $uuid1);
+
+        Uuid::setFactory($createFactory());
+
+        $uuid6 = UuidV6::fromUuidV1($uuid1);
+
+        $this->assertSame('1ec9414c-232a-6b00-b3c8-9e6bdeced846', $uuid6->toString());
+        $this->assertSame((string) hex2bin('1ec9414c232a6b00b3c89e6bdeced846'), $uuid6->getBytes());
+        $this->assertSame(
+            $uuid1->getDateTime()->format('U.u'),
+            $uuid6->getDateTime()->format('U.u'),
+        );
+    }
+
+    /**
+     * @return array<string, array{0: callable(): UuidFactory}>
+     */
+    public function provideCustomFactories(): array
+    {
+        return [
+            'custom feature set' => [
+                fn (): UuidFactory => new UuidFactory(new FeatureSet(false, false, false, true)),
+            ],
+            'GUID factory' => [
+                fn (): UuidFactory => new UuidFactory(new FeatureSet(true)),
+            ],
+            'ordered-time codec' => [
+                static function (): UuidFactory {
+                    $factory = new UuidFactory();
+                    $factory->setCodec(new OrderedTimeCodec($factory->getUuidBuilder()));
+
+                    return $factory;
+                },
+            ],
+            'custom validator' => [
+                static function (): UuidFactory {
+                    $validator = Mockery::mock(ValidatorInterface::class);
+                    $validator->allows('validate')->andReturn(false);
+
+                    $factory = new UuidFactory();
+                    $factory->setValidator($validator);
+
+                    return $factory;
+                },
+            ],
+        ];
+    }
+
+    public function testFromUuidV1WithOrderedTimeCodecFactory(): void
+    {
+        $factory = new UuidFactory();
+        $factory->setCodec(new OrderedTimeCodec($factory->getUuidBuilder()));
+        Uuid::setFactory($factory);
+
+        $orderedTimeBytes = (string) hex2bin('11ec9414c232ab00b3c89e6bdeced846');
+        $orderedTimeUuid = Uuid::fromBytes($orderedTimeBytes);
+        $this->assertInstanceOf(UuidV1::class, $orderedTimeUuid);
+
+        $uuid6 = UuidV6::fromUuidV1($orderedTimeUuid);
+
+        $this->assertSame('1ec9414c-232a-6b00-b3c8-9e6bdeced846', $uuid6->toString());
+        $this->assertSame((string) hex2bin('1ec9414c232a6b00b3c89e6bdeced846'), $uuid6->getBytes());
+        $this->assertSame(
+            $orderedTimeUuid->getDateTime()->format('U.u'),
+            $uuid6->getDateTime()->format('U.u'),
+        );
+    }
+
+    public function testLazyToUuidV1WithCustomFactory(): void
+    {
+        $lazyUuid6 = Uuid::fromString('1ec9414c-232a-6b00-b3c8-9e6bdeced846');
+        $this->assertInstanceOf(LazyUuidFromString::class, $lazyUuid6);
+
+        Uuid::setFactory(new UuidFactory(new FeatureSet(false, false, false, true)));
+
+        $uuid1 = $lazyUuid6->toUuidV1();
+
+        $this->assertSame('c232ab00-9414-11ec-b3c8-9e6bdeced846', $uuid1->toString());
+        $this->assertSame(
+            $lazyUuid6->getDateTime()->format('U.u'),
+            $uuid1->getDateTime()->format('U.u'),
         );
     }
 }
