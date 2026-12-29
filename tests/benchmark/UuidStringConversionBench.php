@@ -196,6 +196,11 @@ final class UuidStringConversionBench
         Uuid::fromBytes($this->hugeUuidBytes);
     }
 
+    public function benchFromBytesToString(): void
+    {
+        Uuid::fromBytes($this->uuidBytes)->toString();
+    }
+
     public function benchCreationOfUuidFromBytes(): void
     {
         Uuid::fromBytes($this->uuidBytes);
