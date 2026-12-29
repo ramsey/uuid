@@ -10,6 +10,7 @@ use Ramsey\Uuid\Builder\UuidBuilderInterface;
 use Ramsey\Uuid\Codec\GuidStringCodec;
 use Ramsey\Uuid\Converter\NumberConverterInterface;
 use Ramsey\Uuid\Converter\TimeConverterInterface;
+use Ramsey\Uuid\Fields\FieldsInterface;
 use Ramsey\Uuid\Guid\Fields;
 use Ramsey\Uuid\Guid\Guid;
 use Ramsey\Uuid\Guid\GuidBuilder;
@@ -66,6 +67,16 @@ class GuidStringCodecTest extends TestCase
         $codec = new GuidStringCodec($this->builder);
         $result = $codec->encode($this->uuid);
         $this->assertSame('12345678-1234-4bcd-abef-1234abcd4321', $result);
+    }
+
+    public function testEncodePadsShortCustomFields(): void
+    {
+        $fields = $this->createMock(FieldsInterface::class);
+        $fields->method('getBytes')->willReturn("\xab\xcd");
+        $this->uuid->method('getFields')->willReturn($fields);
+
+        $codec = new GuidStringCodec($this->builder);
+        $this->assertSame('0000cdab-0000-0000-0000-000000000000', $codec->encode($this->uuid));
     }
 
     public function testEncodeBinary(): void
