@@ -71,6 +71,16 @@ final class UuidGenerationBench
         Uuid::uuid2(Uuid::DCE_DOMAIN_ORG, $this->localIdentifier, $this->node, 63);
     }
 
+    public function benchUuid3WithStringNamespace(): void
+    {
+        Uuid::uuid3(Uuid::NAMESPACE_URL, 'name');
+    }
+
+    public function benchUuid5WithStringNamespace(): void
+    {
+        Uuid::uuid5(Uuid::NAMESPACE_URL, 'name');
+    }
+
     public function benchUuid3Generation(): void
     {
         Uuid::uuid3($this->namespace, 'name');

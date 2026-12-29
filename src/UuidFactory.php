@@ -33,12 +33,14 @@ use Ramsey\Uuid\Provider\Time\FixedTimeProvider;
 use Ramsey\Uuid\Type\Hexadecimal;
 use Ramsey\Uuid\Type\Integer as IntegerObject;
 use Ramsey\Uuid\Type\Time;
+use Ramsey\Uuid\Validator\GenericValidator;
 use Ramsey\Uuid\Validator\ValidatorInterface;
 
 use function bin2hex;
 use function chr;
 use function hex2bin;
 use function ord;
+use function preg_match;
 use function str_pad;
 use function strlen;
 use function strtolower;
@@ -437,7 +439,20 @@ class UuidFactory implements UuidFactoryInterface
         string $hashAlgorithm,
     ): UuidInterface {
         if (!($ns instanceof UuidInterface)) {
-            $ns = $this->fromString($ns);
+            // The default name generator only needs the namespace bytes.
+            if (
+                $this->isDefaultFeatureSet
+                && static::class === self::class
+                /** @phpstan-ignore possiblyImpure.methodCall, possiblyImpure.methodCall */
+                && Uuid::getFactory()->getValidator() instanceof GenericValidator
+                /** @phpstan-ignore possiblyImpure.functionCall */
+                && preg_match(LazyUuidFromString::VALID_REGEX, $ns) === 1
+            ) {
+                /** @phpstan-ignore possiblyImpure.new */
+                $ns = new LazyUuidFromString($ns);
+            } else {
+                $ns = $this->fromString($ns);
+            }
         }
 
         $bytes = $this->nameGenerator->generate($ns, $name, $hashAlgorithm);
