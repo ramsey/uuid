@@ -20,6 +20,14 @@ class LazyUuidFromStringTest extends TestCase
 {
     private const UUID = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
 
+    public function testHexAndUrnPreserveLeadingZeros(): void
+    {
+        $uuid = new LazyUuidFromString('00000000-0000-4000-8000-0000000000ab');
+
+        $this->assertSame('000000000000400080000000000000ab', $uuid->getHex()->toString());
+        $this->assertSame('urn:uuid:00000000-0000-4000-8000-0000000000ab', $uuid->getUrn());
+    }
+
     public function testUnserializeRestoresUuid(): void
     {
         $unserialized = unserialize(serialize(new LazyUuidFromString(self::UUID)));

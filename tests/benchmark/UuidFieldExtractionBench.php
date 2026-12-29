@@ -46,6 +46,16 @@ final class UuidFieldExtractionBench
         $this->uuid->getFields();
     }
 
+    public function benchFromStringToHex(): void
+    {
+        Uuid::fromString('0ae0cac5-2a40-465c-99ed-3d331b7cf72a')->getHex()->toString();
+    }
+
+    public function benchFromStringToUrn(): void
+    {
+        Uuid::fromString('0ae0cac5-2a40-465c-99ed-3d331b7cf72a')->getUrn();
+    }
+
     public function benchGetHex(): void
     {
         $this->uuid->getHex();
