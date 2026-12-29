@@ -57,6 +57,20 @@ class StringCodec implements CodecInterface
         /** @phpstan-ignore possiblyImpure.methodCall */
         $hex = bin2hex($uuid->getFields()->getBytes());
 
+        if (strlen($hex) === 32) {
+            return substr($hex, 0, 8)
+                . '-'
+                . substr($hex, 8, 4)
+                . '-'
+                . substr($hex, 12, 4)
+                . '-'
+                . substr($hex, 16, 4)
+                . '-'
+                . substr($hex, 20);
+        }
+
+        // Preserve padding for custom fields that return fewer than 16 bytes.
+
         /** @var non-empty-string */
         return sprintf(
             '%08s-%04s-%04s-%04s-%012s',

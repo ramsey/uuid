@@ -17,6 +17,8 @@ namespace Ramsey\Uuid\Benchmark;
 use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\UuidInterface;
 
+use function json_encode;
+
 final class NonLazyUuidConversionBench
 {
     private const UUID_BYTES = [
@@ -30,6 +32,11 @@ final class NonLazyUuidConversionBench
         $factory = new UuidFactory();
 
         $this->uuid = $factory->fromBytes(self::UUID_BYTES[0]);
+    }
+
+    public function benchJsonEncodingOfUuid(): void
+    {
+        json_encode($this->uuid);
     }
 
     public function benchStringConversionOfUuid(): void
