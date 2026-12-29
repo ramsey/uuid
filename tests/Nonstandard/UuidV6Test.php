@@ -11,6 +11,7 @@ use Ramsey\Uuid\Converter\NumberConverterInterface;
 use Ramsey\Uuid\Converter\TimeConverterInterface;
 use Ramsey\Uuid\Exception\DateTimeException;
 use Ramsey\Uuid\Exception\InvalidArgumentException;
+use Ramsey\Uuid\FeatureSet;
 use Ramsey\Uuid\Lazy\LazyUuidFromString;
 use Ramsey\Uuid\Nonstandard\UuidV6;
 use Ramsey\Uuid\Rfc4122\FieldsInterface;
@@ -18,9 +19,16 @@ use Ramsey\Uuid\Test\TestCase;
 use Ramsey\Uuid\Type\Hexadecimal;
 use Ramsey\Uuid\Type\Time;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
 
 class UuidV6Test extends TestCase
 {
+    protected function tearDown(): void
+    {
+        Uuid::setFactory(new UuidFactory());
+        parent::tearDown();
+    }
+
     /**
      * @dataProvider provideTestVersions
      */
@@ -199,5 +207,22 @@ class UuidV6Test extends TestCase
         $this->expectException(DateTimeException::class);
 
         $uuid->getDateTime();
+    }
+
+    public function testToUuidV1AndFromUuidV1WithCustomFactory(): void
+    {
+        $factory = new UuidFactory(new FeatureSet(false, false, false, true));
+        Uuid::setFactory($factory);
+
+        $uuid6 = Uuid::fromString('1ec9414c-232a-6b00-b3c8-9e6bdeced846');
+        $this->assertInstanceOf(UuidV6::class, $uuid6);
+
+        $uuid1 = $uuid6->toUuidV1();
+
+        $this->assertSame('c232ab00-9414-11ec-b3c8-9e6bdeced846', $uuid1->toString());
+
+        $roundTripped = UuidV6::fromUuidV1($uuid1);
+
+        $this->assertSame('1ec9414c-232a-6b00-b3c8-9e6bdeced846', $roundTripped->toString());
     }
 }
