@@ -145,12 +145,11 @@ final class Fields implements FieldsInterface
                 $this->getTimeMid()->toString(),
                 ''
             ),
-            Uuid::UUID_TYPE_REORDERED_TIME => sprintf(
-                '%08s%04s%03x',
-                $this->getTimeLow()->toString(),
-                $this->getTimeMid()->toString(),
-                hexdec($this->getTimeHiAndVersion()->toString()) & 0x0fff
-            ),
+            Uuid::UUID_TYPE_TIME => substr(bin2hex(substr($this->bytes, 6, 2)), 1)
+                . bin2hex(substr($this->bytes, 4, 2))
+                . bin2hex(substr($this->bytes, 0, 4)),
+            Uuid::UUID_TYPE_REORDERED_TIME => bin2hex(substr($this->bytes, 0, 6))
+                . substr(bin2hex(substr($this->bytes, 6, 2)), 1),
             // The Unix timestamp in version 7 UUIDs is a 48-bit number, but for consistency, we will return a 60-bit
             // number, padded to the left with zeros.
             Uuid::UUID_TYPE_UNIX_TIME => sprintf(
