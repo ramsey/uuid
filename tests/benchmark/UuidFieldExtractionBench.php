@@ -32,6 +32,11 @@ final class UuidFieldExtractionBench
         $this->uuid->getFields();
     }
 
+    public function benchFromStringToFields(): void
+    {
+        Uuid::fromString('0ae0cac5-2a40-465c-99ed-3d331b7cf72a')->getFields();
+    }
+
     public function benchGetFields10Times(): void
     {
         $this->uuid->getFields();

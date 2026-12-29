@@ -23,8 +23,10 @@ use Ramsey\Uuid\Rfc4122\UuidV1;
 use Ramsey\Uuid\Rfc4122\UuidV6;
 use Ramsey\Uuid\Type\Hexadecimal;
 use Ramsey\Uuid\Type\Integer as IntegerObject;
+use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\UuidInterface;
+use Ramsey\Uuid\Validator\GenericValidator;
 use ValueError;
 
 use function assert;
@@ -443,6 +445,14 @@ final class LazyUuidFromString implements UuidInterface
     private function unwrap(): UuidInterface
     {
         self::$factory ??= new UuidFactory();
+
+        // The string codec consults the global validator, which may have changed since construction.
+        if (
+            Uuid::getFactory()->getValidator() instanceof GenericValidator
+            && preg_match(self::VALID_REGEX, $this->uuid) === 1
+        ) {
+            return $this->unwrapped = self::$factory->fromBytes($this->getBytes());
+        }
 
         return $this->unwrapped = self::$factory->fromString($this->uuid);
     }
