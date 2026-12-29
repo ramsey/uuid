@@ -60,6 +60,12 @@ class DefaultTimeGenerator implements TimeGeneratorInterface
 
         $node = $this->getValidNode($node);
 
+        if ($clockSeq !== null && ($clockSeq < 0 || $clockSeq > 0x3fff)) {
+            throw new InvalidArgumentException(
+                'Clock sequence out of bounds; it must be a value between 0 and 16383'
+            );
+        }
+
         if ($clockSeq === null) {
             try {
                 // This does not use "stable storage"; see RFC 9562, section 6.3.

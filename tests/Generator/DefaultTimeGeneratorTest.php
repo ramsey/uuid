@@ -218,6 +218,36 @@ class DefaultTimeGeneratorTest extends TestCase
         $timeGenerator->generate();
     }
 
+    /**
+     * @dataProvider invalidClockSeqProvider
+     */
+    public function testGenerateThrowsExceptionForClockSeqOutOfBounds(int $clockSeq): void
+    {
+        $defaultTimeGenerator = new DefaultTimeGenerator(
+            $this->nodeProvider,
+            $this->timeConverter,
+            $this->timeProvider,
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            'Clock sequence out of bounds; it must be a value between 0 and 16383'
+        );
+
+        $defaultTimeGenerator->generate($this->nodeId, $clockSeq);
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function invalidClockSeqProvider(): array
+    {
+        return [
+            'negative' => [-1],
+            'above 14-bit maximum' => [16384],
+        ];
+    }
+
     public function testGenerateThrowsExceptionForNodeWithTrailingNewline(): void
     {
         $defaultTimeGenerator = new DefaultTimeGenerator(
