@@ -153,11 +153,7 @@ final class Fields implements FieldsInterface
             ),
             // The Unix timestamp in version 7 UUIDs is a 48-bit number, but for consistency, we will return a 60-bit
             // number, padded to the left with zeros.
-            Uuid::UUID_TYPE_UNIX_TIME => sprintf(
-                '%011s%04s',
-                $this->getTimeLow()->toString(),
-                $this->getTimeMid()->toString(),
-            ),
+            Uuid::UUID_TYPE_UNIX_TIME => '000' . bin2hex(substr($this->bytes, 0, 6)),
             default => sprintf(
                 '%03x%04s%08s',
                 hexdec($this->getTimeHiAndVersion()->toString()) & 0x0fff,

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Ramsey\Uuid\Benchmark;
 
+use Ramsey\Uuid\Rfc4122\Fields;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 
@@ -22,9 +23,17 @@ final class UuidFieldExtractionBench
     /** @var UuidInterface */
     private $uuid;
 
+    private Fields $version7Fields;
+
     public function __construct()
     {
+        $this->version7Fields = new Fields(Uuid::fromString('01912345-6789-7abc-8000-0123456789ab')->getBytes());
         $this->uuid = Uuid::fromString('0ae0cac5-2a40-465c-99ed-3d331b7cf72a');
+    }
+
+    public function benchVersion7Timestamp(): void
+    {
+        $this->version7Fields->getTimestamp();
     }
 
     public function benchGetFields(): void
