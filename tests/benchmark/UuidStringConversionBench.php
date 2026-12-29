@@ -166,6 +166,16 @@ final class UuidStringConversionBench
         }, $this->promiscuousUuids);
     }
 
+    public function benchValidateCanonicalUuid(): void
+    {
+        Uuid::isValid(self::UUIDS_TO_BE_SHORTENED[0]);
+    }
+
+    public function benchValidateWrappedUuid(): void
+    {
+        Uuid::isValid('urn:uuid:{' . self::UUIDS_TO_BE_SHORTENED[0] . '}');
+    }
+
     public function benchCreationOfTinyUuidFromString(): void
     {
         Uuid::fromString(self::TINY_UUID);
